@@ -247,7 +247,7 @@ alias PkyWeb.Live.Components.Slices.TechnologiesSlice
                       <% end %>
 
                       <p class="text-lg text-gray-200 leading-relaxed">
-                        Occasional doer of things
+                        Occasional doer of things and BEAM vm enthusiast
                       </p>
 
                       <.live_component

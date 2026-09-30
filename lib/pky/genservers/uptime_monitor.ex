@@ -52,8 +52,8 @@ defmodule Pky.GenServers.UptimeMonitor do
 
   defp monitored_sites do
     [
-      MonitoredSite.new("https://plex.refrain.app", "plex @ miyuki"),
-      MonitoredSite.new("https://forgejo.refrain.app", "forgejo @ miyuki"),
+      MonitoredSite.new("https://plex.sakurajimalabs.io", "plex @ miyuki"),
+      MonitoredSite.new("https://forgejo.sakurajimalabs.io", "forgejo @ miyuki"),
       MonitoredSite.new("https://api.miori.dev", "api @ miori")
     ]
   end

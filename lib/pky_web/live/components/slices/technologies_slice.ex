@@ -18,15 +18,9 @@ defmodule PkyWeb.Live.Components.Slices.TechnologiesSlice do
           <a href="https://www.typescriptlang.org/">
             <.typescript_logo class="h-6" />
           </a>
-          <a href="https://elixir-lang.org/">
-            <.elixir_logo class="h-6" />
+          <a href="https://gleam.run/">
+            <.gleam_logo class="h-6"/>
           </a>
-          <a href="https://www.python.org/">
-            <.python_logo class="h-6" />
-          </a>
-          <%!-- <a href="https://rust-lang.org/">
-            <.rust_logo class="h-6" />
-          </a> --%>
         </div>
       </div>
 
@@ -36,15 +30,15 @@ defmodule PkyWeb.Live.Components.Slices.TechnologiesSlice do
           <a href="https://dotnet.microsoft.com/en-us/">
             <.dotnet_logo class="h-7" />
           </a>
+          <a href="https://dotnet.microsoft.com/en-us/apps/aspnet/web-apps/blazor">
+            <.blazor_logo class="h-7" />
+          </a>
           <a href="https://react.dev/">
             <.react_logo class="h-7" />
           </a>
-          <a href="https://www.phoenixframework.org/">
-            <.phoenix_logo class="h-7" />
+          <a href="https://nodejs.org/en">
+            <.nodejs_logo class="h-7" />
           </a>
-          <%!-- <a href="https://nodejs.org/en"/>
-          <.nodejs_logo class="h-7" />
-          </a> --%>
           <a href="https://tailwindcss.com/">
             <.tailwind_logo class="h-7" />
           </a>
@@ -59,23 +53,23 @@ defmodule PkyWeb.Live.Components.Slices.TechnologiesSlice do
           <a href="https://www.linux.org/">
             <.linux_logo class="h-6" />
           </a>
+          <a href="https://docs.ansible.com/">
+            <.ansible_logo class="h-6" />
+          </a>
           <a href="https://www.docker.com/">
             <.docker_logo class="h-6" />
-          </a>
-          <a href="https://k3s.io/">
-            <.k3s_logo class="h-6" />
           </a>
           <a href="https://aws.amazon.com/">
             <.aws_logo class="h-6" />
           </a>
-          <a href="https://www.microsoft.com/en-au/sql-server/">
-            <.sql_server_logo class="h-6" />
-          </a>
           <a href="https://www.postgresql.org/">
             <.postgresql_logo class="h-6" />
           </a>
-          <a href="https://redis.io/">
-            <.redis_logo class="h-6" />
+          <a href="https://www.mongodb.com/">
+            <.mongodb_logo class="h-6" />
+          </a>
+          <a href="https://www.dragonflydb.io/">
+            <.dragonfly_logo class="h-6" />
           </a>
           <a href="https://www.rabbitmq.com/">
             <.rabbitmq_logo class="h-6" />
