@@ -18,6 +18,9 @@ defmodule PkyWeb.Live.Components.Slices.TechnologiesSlice do
           <a href="https://www.typescriptlang.org/">
             <.typescript_logo class="h-6" />
           </a>
+          <a href="https://rust-lang.org/">
+            <.rust_logo class="h-6" />
+          </a>
           <a href="https://gleam.run/">
             <.gleam_logo class="h-6"/>
           </a>
