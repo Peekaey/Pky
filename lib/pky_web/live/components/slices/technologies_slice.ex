@@ -18,8 +18,8 @@ defmodule PkyWeb.Live.Components.Slices.TechnologiesSlice do
           <a href="https://www.typescriptlang.org/">
             <.typescript_logo class="h-6" />
           </a>
-          <a href="https://rust-lang.org/">
-            <.rust_logo class="h-6" />
+          <a href="https://www.python.org/">
+            <.python_logo class="h-6"/>
           </a>
           <a href="https://gleam.run/">
             <.gleam_logo class="h-6"/>
@@ -35,6 +35,12 @@ defmodule PkyWeb.Live.Components.Slices.TechnologiesSlice do
           </a>
           <a href="https://dotnet.microsoft.com/en-us/apps/aspnet/web-apps/blazor">
             <.blazor_logo class="h-7" />
+          </a>
+          <a href="https://avaloniaui.net/">
+            <.avalonia_logo class="h-7" />
+          </a>
+          <a href="https://github.com/tui-cs/Terminal.Gui">
+            <.terminal_logo class="h-7" />
           </a>
           <a href="https://react.dev/">
             <.react_logo class="h-7" />
@@ -67,9 +73,6 @@ defmodule PkyWeb.Live.Components.Slices.TechnologiesSlice do
           </a>
           <a href="https://www.postgresql.org/">
             <.postgresql_logo class="h-6" />
-          </a>
-          <a href="https://www.mongodb.com/">
-            <.mongodb_logo class="h-6" />
           </a>
           <a href="https://www.dragonflydb.io/">
             <.dragonfly_logo class="h-6" />
