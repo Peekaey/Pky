@@ -5,7 +5,7 @@ defmodule Pky.Services.MioriApiService do
   # https://github.com/Peekaey/Miori
   @spec fetch_miori_userdata() :: {:ok, MioriUserData.t()} | {:error, term()}
   def fetch_miori_userdata() do
-    url = "https://api.miori.dev/v1/user/181661376584876032/all?steamId=Peekaey"
+    url = "https://miori.sakurajimalabs.io/v1/user/181661376584876032/all?steamId=Peekaey"
     make_request(url)
   end
 
