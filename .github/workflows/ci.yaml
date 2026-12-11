@@ -1,0 +1,207 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  schedule:
+    # Weekly rebuild every Sunday at 03:00 UTC to pick up Elixir/Erlang/Debian base image security patches
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+env:
+  ELIXIR_VERSION: "1.19.1"
+  OTP_VERSION: "28.1.1"
+
+jobs:
+  elixir:
+    name: Build & Test (Elixir)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      MIX_ENV: test
+      # Required by config/runtime.exs when booting the application in test env
+      MIORI_API_KEY: test
+      OPENWEATHER_API_KEY: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate version
+        id: version
+        run: |
+          VERSION="$(date -u +'%Y.%-m').${{ github.run_number }}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Generated version: ${VERSION}"
+
+      - name: Setup Elixir & Erlang/OTP
+        uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          otp-version: ${{ env.OTP_VERSION }}
+          elixir-version: ${{ env.ELIXIR_VERSION }}
+
+      - name: Cache Mix dependencies and build artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ runner.os }}-mix-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ env.MIX_ENV }}-${{ hashFiles('**/mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-${{ env.OTP_VERSION }}-${{ env.ELIXIR_VERSION }}-${{ env.MIX_ENV }}-
+
+      - name: Restore dependencies
+        run: mix deps.get
+
+      - name: Check for vulnerable Hex packages
+        # Mirrors `dotnet list package --vulnerable` (reports advisories without failing the build)
+        continue-on-error: true
+        run: mix hex.audit
+
+      - name: Compile
+        run: mix compile
+
+      - name: Test
+        run: mix test --no-compile --cover --export-coverage default
+
+      - name: Generate coverage report
+        if: always()
+        # Avoid failing on ExUnit's default 90% coverage threshold while still generating the HTML report
+        continue-on-error: true
+        run: mix test.coverage
+
+      - name: Upload test coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-coverage
+          path: ./cover
+          if-no-files-found: ignore
+          retention-days: 14
+
+  docker:
+    name: ${{ github.event_name == 'pull_request' && 'Docker Build (PR Dry Run)' || 'Build & Push Docker Image' }}
+    needs: elixir
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata (tags, labels, annotations)
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ needs.elixir.outputs.version }},enable={{is_default_branch}}
+            type=sha,format=short
+          labels: |
+            org.opencontainers.image.version=${{ needs.elixir.outputs.version }}
+
+      - name: ${{ github.event_name == 'pull_request' && 'Build Docker image (dry run)' || 'Build and push Docker image' }}
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          pull: true
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          provenance: ${{ github.event_name != 'pull_request' && 'mode=max' || 'false' }}
+          sbom: ${{ github.event_name != 'pull_request' }}
+          cache-from: type=gha,scope=build-image
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=build-image,mode=max' || '' }}
+
+      - name: Resolve pushed image digest reference
+        if: github.event_name != 'pull_request'
+        id: image
+        run: |
+          IMAGE_NAME="$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')"
+          echo "ref=${IMAGE_NAME}@${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
+
+      - name: Scan container image with Trivy (SARIF)
+        if: github.event_name != 'pull_request'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.image.outputs.ref }}
+          format: sarif
+          output: trivy-results.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Scan container image with Trivy (Summary)
+        if: github.event_name != 'pull_request'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.image.outputs.ref }}
+          format: table
+          output: trivy-report.txt
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          skip-setup-trivy: true
+
+      - name: Publish Trivy summary
+        if: github.event_name != 'pull_request'
+        run: |
+          {
+            echo "## Trivy Container Vulnerability Scan"
+            echo ""
+            echo "Image: \`${{ steps.image.outputs.ref }}\`"
+            echo ""
+            if [ -s trivy-report.txt ]; then
+              echo '```'
+              cat trivy-report.txt
+              echo '```'
+            else
+              echo "No fixable HIGH or CRITICAL vulnerabilities detected."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Trivy SARIF to GitHub Security
+        if: github.event_name != 'pull_request' && github.event.repository.private == false
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-container-scan
